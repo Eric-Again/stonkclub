@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stonk Club - Join your stock's club on Base</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0B0E11;
+    color: #EAECEF;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 20px 16px 40px;
+    max-width: 560px;
+    margin: 0 auto;
+    line-height: 1.5;
+  }
+  header { margin-bottom: 18px; }
+  h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+  h1 .accent { color: #105BFF; }
+  .tagline { color: #8A919E; font-size: 15px; margin-top: 4px; }
+  .sub { color: #B7BDC6; font-size: 14px; margin-top: 10px; }
+  .leader {
+    background: #21232E;
+    border: 1px solid #2C313A;
+    border-left: 4px solid #FE8500;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .leader .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #8A919E; }
+  .leader .value { font-size: 20px; font-weight: 800; margin-top: 2px; }
+  .leader .value .num { color: #FE8500; }
+  .notice {
+    background: #21232E;
+    border: 1px solid #2C313A;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: #B7BDC6;
+  }
+  .notice strong { color: #EAECEF; }
+  .clubs { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+  .card {
+    background: #21232E;
+    border: 1px solid #2C313A;
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .card.top { border-color: #FE8500; }
+  .card .row1 { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .card .ticker { font-size: 20px; font-weight: 800; }
+  .card .name { font-size: 13px; color: #8A919E; }
+  .card .members { text-align: right; flex-shrink: 0; }
+  .card .members .num { font-size: 22px; font-weight: 800; color: #FE8500; line-height: 1.1; }
+  .card .members .lbl { font-size: 12px; color: #8A919E; }
+  .card .row2 { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
+  .card .price { font-size: 18px; font-weight: 700; }
+  .card .chg { font-size: 14px; font-weight: 600; }
+  .card .chg.up { color: #16A34A; }
+  .card .chg.down { color: #F6465D; }
+  .card .token { font-size: 12px; color: #8A919E; margin-top: 2px; }
+  .join {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    color: #fff;
+    background: #105BFF;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .join:disabled {
+    background: #2C313A;
+    color: #8A919E;
+    cursor: not-allowed;
+  }
+  .explainer {
+    background: #21232E;
+    border: 1px solid #2C313A;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .explainer h2 { font-size: 17px; font-weight: 800; margin-bottom: 8px; }
+  .explainer p { font-size: 14px; color: #B7BDC6; margin-bottom: 10px; }
+  .explainer p:last-child { margin-bottom: 0; }
+  footer { color: #8A919E; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stonk <span class="accent">Club</span></h1>
+  <p class="tagline">Nine stocks. Nine clubs. One leaderboard.</p>
+  <p class="sub">Pick a stock, mint a free club NFT on Base, and join its fan club. The member count is the leaderboard: the biggest club wins.</p>
+</header>
+
+<div class="leader">
+  <div class="label">Biggest club right now</div>
+  <div class="value" id="leader-value">Biggest club: NVDA, <span class="num">0 members</span></div>
+</div>
+
+<div class="notice" id="deploy-note">
+  <strong>Minting opens soon.</strong> The club contract is not live yet. Once it is, member counts update live from Base and the Join buttons switch on.
+</div>
+
+<div class="clubs" id="clubs"></div>
+
+<div class="explainer">
+  <h2>Why member count matters</h2>
+  <p>Joining a club costs gas, even though the NFT itself is free. That makes the member count a real signal. A like costs nothing. A mint costs something. So the biggest club is the one people actually put money behind, not the one with the loudest posts.</p>
+  <p>The NFT is free apart from gas. There is no sale and no trading on this page.</p>
+  <p>The club NFT gives you no rights in the underlying company. No voting rights, no dividends, no ownership. It is a membership badge for a fan club, nothing more.</p>
+</div>
+
+<footer>Prices from CoinGecko. Member counts from Base. Informational only, not investment advice. No trading on this page.</footer>
+
+<script>
+// One clearly marked constant: paste the deployed Edition Drop address here.
+const CONTRACT_ADDRESS = ""; // e.g. "0x..." - empty until Eric deploys
+const RPC_URL = "https://mainnet.base.org";
+const THIRDWEB_BASE = "https://thirdweb.com/base";
+
+const CLUBS = [
+  { tokenId: 0, ticker: "NVDA",  name: "NVIDIA",                   cgId: "nvidia-xstock" },
+  { tokenId: 1, ticker: "AAPL",  name: "Apple",                    cgId: "apple-xstock" },
+  { tokenId: 2, ticker: "TSLA",  name: "Tesla",                    cgId: "tesla-xstock" },
+  { tokenId: 3, ticker: "MSFT",  name: "Microsoft",                cgId: "microsoft-xstock" },
+  { tokenId: 4, ticker: "GOOGL", name: "Alphabet",                 cgId: "alphabet-xstock" },
+  { tokenId: 5, ticker: "AMZN",  name: "Amazon",                   cgId: "amazon-xstock" },
+  { tokenId: 6, ticker: "META",  name: "Meta Platforms",           cgId: "meta-xstock" },
+  { tokenId: 7, ticker: "SPY",   name: "S&P 500 ETF",              cgId: "sp500-xstock" },
+  { tokenId: 8, ticker: "AMD",   name: "Advanced Micro Devices",   cgId: "amd-xstock" },
+];
+
+const live = {};      // cgId -> { current_price, price_change_percentage_24h }
+const members = {};   // tokenId -> member count
+CLUBS.forEach(c => { members[c.tokenId] = 0; });
+
+const fmtPrice = p => "$" + p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtChg = v => (v >= 0 ? "+" : "") + v.toFixed(2) + "% (24h)";
+
+function render() {
+  const wrap = document.getElementById("clubs");
+  wrap.innerHTML = "";
+  // Biggest club: most members, ties broken by club order (NVDA first).
+  let top = CLUBS[0];
+  CLUBS.forEach(c => { if (members[c.tokenId] > members[top.tokenId]) top = c; });
+  document.getElementById("leader-value").innerHTML =
+    "Biggest club: " + top.ticker + ", <span class=\"num\">" +
+    members[top.tokenId].toLocaleString("en-US") + " members</span>";
+
+  CLUBS.forEach(c => {
+    const p = live[c.cgId];
+    const card = document.createElement("div");
+    card.className = "card" + (c.tokenId === top.tokenId && members[c.tokenId] > 0 ? " top" : "");
+    const priceHtml = p
+      ? "<span class=\"price\">" + fmtPrice(p.current_price) + "</span>" +
+        "<span class=\"chg " + (p.price_change_percentage_24h >= 0 ? "up" : "down") + "\">" +
+        fmtChg(p.price_change_percentage_24h) + "</span>"
+      : "<span class=\"price\">price unavailable</span>";
+    const joinHtml = CONTRACT_ADDRESS
+      ? "<a class=\"join\" href=\"" + THIRDWEB_BASE + "/" + CONTRACT_ADDRESS + "/nfts/" + c.tokenId +
+        "\" target=\"_blank\" rel=\"noopener\">Join the " + c.ticker + " club</a>"
+      : "<button class=\"join\" disabled>Mint opens soon</button>";
+    card.innerHTML =
+      "<div class=\"row1\"><div><div class=\"ticker\">" + c.ticker + "</div>" +
+      "<div class=\"name\">" + c.name + "</div></div>" +
+      "<div class=\"members\"><div class=\"num\">" + members[c.tokenId].toLocaleString("en-US") + "</div>" +
+      "<div class=\"lbl\">members</div></div></div>" +
+      "<div class=\"row2\">" + priceHtml + "</div>" +
+      "<div class=\"token\">Price shown is the xStock version on Base</div>" +
+      joinHtml;
+    wrap.appendChild(card);
+  });
+}
+
+async function loadPrices() {
+  try {
+    const ids = CLUBS.map(c => c.cgId).join(",");
+    const url = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=" +
+      encodeURIComponent(ids) + "&price_change_percentage=24h";
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const data = await res.json();
+    data.forEach(d => { live[d.id] = d; });
+  } catch (e) {
+    // Price fetch failed: cards show "price unavailable" and the page keeps working.
+  }
+  render();
+}
+
+// ERC-1155 totalSupply(uint256) selector.
+const TOTALSUPPLY_SELECTOR = "0xbd85b039";
+
+async function readTotalSupply(tokenId) {
+  const data = TOTALSUPPLY_SELECTOR + tokenId.toString(16).padStart(64, "0");
+  const res = await fetch(RPC_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call",
+      params: [{ to: CONTRACT_ADDRESS, data }, "latest"] }),
+  });
+  const j = await res.json();
+  if (!j.result) return 0;
+  return parseInt(j.result, 16);
+}
+
+async function loadMembers() {
+  if (!CONTRACT_ADDRESS) return; // Not deployed yet: counts stay 0.
+  document.getElementById("deploy-note").style.display = "none";
+  for (const c of CLUBS) {
+    try { members[c.tokenId] = await readTotalSupply(c.tokenId); }
+    catch (e) { members[c.tokenId] = 0; }
+  }
+  render();
+}
+
+// Test hook for the screenshot script: inject verified prices, then re-render.
+window.__stonkSetPrices = function (arr) {
+  arr.forEach(d => { live[d.id] = d; });
+  render();
+};
+
+render();
+loadPrices();
+loadMembers();
+</script>
+</body>
+</html>
